@@ -1,0 +1,17 @@
+{
+  "name": "单身人生三账户 正向储蓄",
+  "short_name": "正向储蓄",
+  "description": "一个只记录正向反馈的人生三账户 PWA。",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#fbfaf7",
+  "theme_color": "#247864",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

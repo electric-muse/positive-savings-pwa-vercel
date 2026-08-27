@@ -1,0 +1,497 @@
+:root {
+  --paper: #fbfaf7;
+  --surface: #ffffff;
+  --ink: #1f2933;
+  --muted: #697586;
+  --line: #e4e0d8;
+  --health: #247864;
+  --relation: #d9664a;
+  --savings: #c28a25;
+  --sky: #4378a8;
+  --shadow: 0 18px 45px rgba(31, 41, 51, 0.1);
+  color-scheme: light;
+  font-family:
+    Inter, "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    linear-gradient(180deg, rgba(36, 120, 100, 0.08), transparent 280px),
+    var(--paper);
+  color: var(--ink);
+}
+
+button,
+textarea {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  cursor: pointer;
+}
+
+svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.app-shell {
+  width: min(1160px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 24px 0 48px;
+}
+
+.topbar,
+.panel-heading,
+.section-heading,
+.comfort-band,
+.record-top,
+.entry-actions {
+  display: flex;
+  align-items: center;
+}
+
+.topbar {
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0 24px;
+}
+
+.topbar h1,
+.daily-panel h2,
+.comfort-band h2,
+.weekly-section h2,
+.records-section h2 {
+  margin: 0;
+  letter-spacing: 0;
+}
+
+.topbar h1 {
+  font-size: clamp(2rem, 6vw, 4.25rem);
+  line-height: 0.95;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: var(--health);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.status-chip.online {
+  border-color: rgba(36, 120, 100, 0.32);
+  color: var(--health);
+}
+
+.status-chip.offline {
+  border-color: rgba(217, 102, 74, 0.28);
+  color: var(--relation);
+}
+
+.icon-button {
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background 160ms ease;
+}
+
+.icon-button:hover,
+.icon-button.active {
+  border-color: var(--health);
+  background: rgba(36, 120, 100, 0.09);
+  transform: translateY(-1px);
+}
+
+.icon-button.small {
+  width: 34px;
+  height: 34px;
+}
+
+.daily-panel {
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.panel-heading {
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.daily-panel h2,
+.comfort-band h2 {
+  font-size: clamp(1.45rem, 4vw, 2.2rem);
+}
+
+.date-chip {
+  min-width: 118px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.entry-box {
+  display: grid;
+  gap: 12px;
+}
+
+textarea {
+  width: 100%;
+  min-height: 136px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  color: var(--ink);
+  background: #fffefa;
+  line-height: 1.65;
+  outline: none;
+}
+
+textarea:focus {
+  border-color: var(--health);
+  box-shadow: 0 0 0 3px rgba(36, 120, 100, 0.13);
+}
+
+.entry-actions {
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.primary-button,
+.secondary-button,
+.text-button,
+.tab {
+  min-height: 42px;
+  border-radius: 8px;
+  font-weight: 800;
+}
+
+.primary-button,
+.secondary-button {
+  padding: 0 18px;
+}
+
+.primary-button {
+  background: var(--health);
+  color: #fff;
+}
+
+.secondary-button {
+  background: var(--ink);
+  color: #fff;
+}
+
+.text-button,
+.tab {
+  background: transparent;
+  color: var(--muted);
+}
+
+.text-button {
+  padding: 0 10px;
+}
+
+.response {
+  min-height: 92px;
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-left: 4px solid var(--health);
+  background: rgba(36, 120, 100, 0.08);
+  line-height: 1.7;
+}
+
+.response p {
+  margin: 0;
+}
+
+.accounts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.account-card {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 118px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.account-card h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.account-card strong {
+  font-size: 2.15rem;
+  line-height: 1;
+}
+
+.account-card span {
+  color: var(--muted);
+}
+
+.account-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 8px;
+}
+
+.health .account-icon {
+  background: rgba(36, 120, 100, 0.12);
+  color: var(--health);
+}
+
+.relation .account-icon {
+  background: rgba(217, 102, 74, 0.14);
+  color: var(--relation);
+}
+
+.savings .account-icon {
+  background: rgba(194, 138, 37, 0.15);
+  color: var(--savings);
+}
+
+.comfort-band {
+  justify-content: space-between;
+  gap: 16px;
+  margin: 18px 0;
+  padding: 24px 26px;
+  border-radius: 8px;
+  background: #f1f6f7;
+  border: 1px solid #d8e5e6;
+}
+
+.insight-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.8fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.records-section,
+.weekly-section {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.section-heading {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filter-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f5f6f3;
+}
+
+.tab {
+  width: 100%;
+  color: var(--muted);
+}
+
+.tab.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 4px 14px rgba(31, 41, 51, 0.08);
+}
+
+.records-list {
+  display: grid;
+  gap: 12px;
+}
+
+.record-card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffefa;
+}
+
+.record-top {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.record-top time {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.record-text {
+  margin: 10px 0;
+  line-height: 1.65;
+}
+
+.record-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.tag.health {
+  background: rgba(36, 120, 100, 0.12);
+  color: var(--health);
+}
+
+.tag.relation {
+  background: rgba(217, 102, 74, 0.14);
+  color: var(--relation);
+}
+
+.tag.savings {
+  background: rgba(194, 138, 37, 0.15);
+  color: #8a5f10;
+}
+
+.record-meaning,
+.weekly-copy {
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.record-meaning {
+  margin: 0;
+}
+
+.weekly-copy p {
+  margin: 12px 0 0;
+}
+
+.empty-state {
+  padding: 22px 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+@media (max-width: 780px) {
+  .app-shell {
+    width: min(100% - 20px, 1160px);
+    padding-top: 14px;
+  }
+
+  .topbar,
+  .panel-heading,
+  .comfort-band {
+    align-items: flex-start;
+  }
+
+  .topbar h1 {
+    font-size: 2.65rem;
+  }
+
+  .daily-panel,
+  .records-section,
+  .weekly-section,
+  .comfort-band {
+    padding: 18px;
+  }
+
+  .accounts-grid,
+  .insight-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .comfort-band,
+  .panel-heading {
+    flex-direction: column;
+  }
+
+  .secondary-button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 430px) {
+  .topbar-actions {
+    align-self: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .account-card {
+    min-height: 104px;
+  }
+
+  .filter-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .entry-actions {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+  }
+}

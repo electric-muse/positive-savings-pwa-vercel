@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#247864" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="正向储蓄" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>正向储蓄</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">单身人生三账户</p>
+          <h1>正向储蓄</h1>
+        </div>
+        <div class="topbar-actions">
+          <div class="status-chip" id="aiStatus">本地陪伴</div>
+          <button class="icon-button" id="voiceReplyToggle" title="语音回应" aria-label="语音回应">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 10v4h4l5 4V6l-5 4H4z"></path>
+              <path d="M16 9.5a4 4 0 0 1 0 5"></path>
+              <path d="M18.5 7a7 7 0 0 1 0 10"></path>
+            </svg>
+          </button>
+          <button class="icon-button" id="exportButton" title="导出记录" aria-label="导出记录">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12"></path>
+              <path d="m7 10 5 5 5-5"></path>
+              <path d="M5 21h14"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section class="daily-panel" aria-labelledby="daily-title">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">今日第一笔</p>
+              <h2 id="daily-title">存一点底气</h2>
+            </div>
+            <div class="date-chip" id="todayLabel"></div>
+          </div>
+
+          <div class="entry-box">
+            <textarea id="entryInput" rows="5" placeholder="写下今天发生的一件小事"></textarea>
+            <div class="entry-actions">
+              <button class="icon-button mic" id="micButton" title="语音输入" aria-label="语音输入">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"></path>
+                  <path d="M5 11a7 7 0 0 0 14 0"></path>
+                  <path d="M12 18v3"></path>
+                  <path d="M8 21h8"></path>
+                </svg>
+              </button>
+              <button class="primary-button" id="saveButton">记一笔</button>
+            </div>
+          </div>
+
+          <div class="response" id="responseBox" aria-live="polite">
+            <p>准备好了。你今天任何一件照顾自己的小事，都可以先放进来。</p>
+          </div>
+        </section>
+
+        <section class="accounts-grid" aria-label="三账户">
+          <article class="account-card health">
+            <div class="account-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20.8 8.6a5.5 5.5 0 0 0-9.3-3.9L12 5.2l.5-.5a5.5 5.5 0 0 1 7.8 7.8L12 20.8 3.7 12.5a5.5 5.5 0 0 1 7.8-7.8l.5.5"></path>
+              </svg>
+            </div>
+            <div>
+              <h3>健康账户</h3>
+              <strong id="healthCount">0</strong>
+              <span>笔</span>
+            </div>
+          </article>
+          <article class="account-card relation">
+            <div class="account-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M16 11a4 4 0 1 0-8 0"></path>
+                <path d="M3 21a7 7 0 0 1 18 0"></path>
+                <path d="M20 8a3 3 0 0 0-5-2.2"></path>
+                <path d="M4 8a3 3 0 0 1 5-2.2"></path>
+              </svg>
+            </div>
+            <div>
+              <h3>关系账户</h3>
+              <strong id="relationCount">0</strong>
+              <span>笔</span>
+            </div>
+          </article>
+          <article class="account-card savings">
+            <div class="account-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 10h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9z"></path>
+                <path d="M8 10V6a4 4 0 0 1 8 0v4"></path>
+                <path d="M12 14v3"></path>
+              </svg>
+            </div>
+            <div>
+              <h3>储蓄账户</h3>
+              <strong id="savingsCount">0</strong>
+              <span>笔</span>
+            </div>
+          </article>
+        </section>
+
+        <section class="comfort-band" aria-labelledby="comfort-title">
+          <div>
+            <p class="eyebrow">焦虑来时</p>
+            <h2 id="comfort-title">把已经攒下的东西拿出来看看</h2>
+          </div>
+          <button class="secondary-button" id="comfortButton">安抚我</button>
+        </section>
+
+        <section class="insight-layout">
+          <div class="records-section">
+            <div class="section-heading">
+              <h2>最近记录</h2>
+              <button class="text-button" id="clearFilterButton">全部</button>
+            </div>
+            <div class="filter-tabs" role="tablist" aria-label="账户筛选">
+              <button class="tab active" data-filter="all">全部</button>
+              <button class="tab" data-filter="health">健康</button>
+              <button class="tab" data-filter="relation">关系</button>
+              <button class="tab" data-filter="savings">储蓄</button>
+            </div>
+            <div class="records-list" id="recordsList"></div>
+          </div>
+
+          <aside class="weekly-section" aria-labelledby="weekly-title">
+            <p class="eyebrow">本周回声</p>
+            <h2 id="weekly-title">你在慢慢变稳</h2>
+            <div id="weeklyMirror" class="weekly-copy"></div>
+          </aside>
+        </section>
+      </main>
+    </div>
+
+    <template id="recordTemplate">
+      <article class="record-card">
+        <div class="record-top">
+          <time></time>
+          <button class="icon-button small delete-record" title="删除记录" aria-label="删除记录">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+              <path d="M6 7l1 14h10l1-14"></path>
+              <path d="M9 7V4h6v3"></path>
+            </svg>
+          </button>
+        </div>
+        <p class="record-text"></p>
+        <div class="record-tags"></div>
+        <p class="record-meaning"></p>
+      </article>
+    </template>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

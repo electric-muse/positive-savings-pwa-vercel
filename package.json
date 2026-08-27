@@ -1,0 +1,6 @@
+{
+  "name": "positive-savings-pwa",
+  "version": "0.3.0",
+  "private": true,
+  "description": "A Vercel PWA companion for three-account positive savings journaling."
+}
