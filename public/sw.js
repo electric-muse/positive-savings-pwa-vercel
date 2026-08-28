@@ -1,4 +1,4 @@
-const CACHE_NAME = "positive-savings-v2";
+const CACHE_NAME = "positive-savings-v3";
 const ASSETS = [
   "./",
   "./index.html",

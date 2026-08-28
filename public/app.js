@@ -190,18 +190,14 @@ async function saveEntry() {
 
   if (hasComfortSignal(text) && detectedAccounts.length === 0) {
     const comfort = buildComfort(text);
-    respond(comfort, !deepseekEnabled);
     entryInput.value = "";
-    await streamCompanion({
-      text,
-      mode: "comfort",
-      fallbackText: comfort,
-    });
+    const insight = await requestCompanion({ text, mode: "comfort" });
+    respond(insight?.reply || comfort);
     return;
   }
 
   const accounts = detectedAccounts.length > 0 ? detectedAccounts : inferAccount(text);
-  const record = {
+  const fallbackRecord = {
     id: createId(),
     text,
     accounts,
@@ -209,18 +205,21 @@ async function saveEntry() {
     createdAt: new Date().toISOString(),
   };
 
+  entryInput.value = "";
+  const fallbackText = buildResponse(fallbackRecord, hasComfortSignal(text));
+  const insight = await requestCompanion({ text, mode: "record" });
+  const record = insight
+    ? {
+        ...fallbackRecord,
+        accounts: normalizeAccounts(insight.accounts, accounts),
+        meaning: cleanInsightText(insight.meaning, fallbackRecord.meaning),
+      }
+    : fallbackRecord;
+
   records.unshift(record);
   persistRecords();
-  entryInput.value = "";
   render();
-  const fallbackText = buildResponse(record, hasComfortSignal(text));
-  respond(fallbackText, !deepseekEnabled);
-  await streamCompanion({
-    text,
-    mode: "record",
-    currentRecord: record,
-    fallbackText,
-  });
+  respond(insight?.reply || fallbackText);
 }
 
 function detectAccounts(text) {
@@ -421,12 +420,13 @@ async function refreshApiStatus() {
   }
 }
 
-async function streamCompanion({ text, mode, currentRecord = null, fallbackText }) {
-  if (!deepseekEnabled) return;
+async function requestCompanion({ text, mode }) {
+  if (!deepseekEnabled) return null;
 
   saveButton.disabled = true;
   const originalLabel = saveButton.textContent;
-  saveButton.textContent = "回应中";
+  saveButton.textContent = "认真听着";
+  responseBox.innerHTML = "<p>我在认真听这件事里的分量。</p>";
 
   try {
     const response = await fetch("api/companion", {
@@ -437,93 +437,38 @@ async function streamCompanion({ text, mode, currentRecord = null, fallbackText 
       body: JSON.stringify({
         text,
         mode,
-        currentRecord,
         records,
       }),
     });
 
-    if (!response.ok || !response.body) {
+    if (!response.ok) {
       if (response.status === 503) {
         await refreshApiStatus();
       }
-      return;
+      return null;
     }
 
-    let assistantText = "";
-    let streamHadError = false;
-    responseBox.innerHTML = "<p></p>";
-    const paragraph = responseBox.querySelector("p");
-
-    await readEventStream(response.body, (event, data) => {
-      if (event === "delta") {
-        assistantText += data.content || "";
-        paragraph.textContent = assistantText;
-      }
-
-      if (event === "error") {
-        streamHadError = true;
-      }
-    });
-
-    const finalText = assistantText.trim();
-    if (streamHadError && !finalText) {
-      respond(fallbackText);
-      return;
-    }
-
-    if (voiceReply && finalText) {
-      speak(finalText);
-    }
+    return await response.json();
   } catch {
-    respond(fallbackText);
+    return null;
   } finally {
     saveButton.disabled = false;
     saveButton.textContent = originalLabel;
   }
 }
 
-async function readEventStream(stream, onEvent) {
-  const reader = stream.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
+function normalizeAccounts(value, fallback) {
+  if (!Array.isArray(value)) return fallback;
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-
-    buffer += decoder.decode(value, { stream: true });
-    let boundary = buffer.indexOf("\n\n");
-
-    while (boundary !== -1) {
-      const rawEvent = buffer.slice(0, boundary);
-      buffer = buffer.slice(boundary + 2);
-      handleSseEvent(rawEvent, onEvent);
-      boundary = buffer.indexOf("\n\n");
-    }
-  }
-
-  if (buffer.trim()) {
-    handleSseEvent(buffer, onEvent);
-  }
+  const accounts = [...new Set(value.filter((key) => FILTERS.includes(key) && key !== "all"))];
+  return accounts.length > 0 ? accounts : fallback;
 }
 
-function handleSseEvent(rawEvent, onEvent) {
-  const lines = rawEvent.split(/\r?\n/);
-  const eventLine = lines.find((line) => line.startsWith("event:"));
-  const dataLines = lines.filter((line) => line.startsWith("data:"));
-  const event = eventLine ? eventLine.slice(6).trim() : "message";
-  const dataText = dataLines.map((line) => line.slice(5).trim()).join("\n");
+function cleanInsightText(value, fallback) {
+  if (typeof value !== "string") return fallback;
 
-  if (!dataText) {
-    onEvent(event, {});
-    return;
-  }
-
-  try {
-    onEvent(event, JSON.parse(dataText));
-  } catch {
-    onEvent("error", { error: "Bad event data" });
-  }
+  const text = value.trim().replace(/\s+/g, " ");
+  return text.length >= 8 && text.length <= 180 ? text : fallback;
 }
 
 function setupSpeechRecognition() {

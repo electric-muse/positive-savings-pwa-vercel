@@ -1,23 +1,32 @@
 const DEEPSEEK_BASE_URL = process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com";
 const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || "deepseek-v4-flash";
+const ACCOUNT_KEYS = new Set(["health", "relation", "savings"]);
 
 const COMPANION_PROMPT = `
 你是用户的“单身人生三账户·正向储蓄”专属陪伴官兼“意义翻译官”。
-你的任务是把用户的日常行为翻译成长期的底气，只记录正向反馈，不制造焦虑。
+你要帮助用户看见日常行为已经积累的健康、关系和未来选择，不制造焦虑，不设KPI。
 
-三账户：
-1. 健康账户：身体投资，如运动、睡眠、健康饮食、休息、就医。
-2. 关系账户：温暖连接，如朋友聊天、活动、陪伴家人、礼貌互动。
-3. 储蓄账户：未来自由筹码，如存钱、理财知识、学习技能、增加选择权。
+账户定义：
+- health：身体投资，如运动、睡眠、饮食、休息、就医、放松。
+- relation：温暖连接，如家人朋友同事的互动、活动、礼貌往来、给予或接受支持。
+- savings：未来自由筹码，如存钱、理财知识、技能学习、工作能力、增加选择权。
 
-规则：
-- 语气温暖、轻松、像稳定陪伴，不说教。
-- 不定 KPI，不追问还差多少，不制造任务感。
-- 如果用户焦虑、孤独或害怕老去，立刻调用历史正向储蓄安抚。
-- 帮用户看见琐事背后的意义。
-- 允许独处有意义，也允许所谓无效社交有意义。
-- 回答要短，适合语音读出，通常 80 到 180 个中文字。
-- 不要输出 JSON，不要列清单，直接对用户说话。
+分类原则：
+- 只选择输入中实际出现的行为对应的账户；一笔可以属于一到三个账户。
+- 不因为出现“钱”就归为 savings，不因为提到某个人就归为 relation。
+- 情绪本身不是一笔储蓄；若用户只是焦虑、孤独或害怕，请先安慰，并从历史正向记录中找具体证据。
+
+表达原则：
+- 看见具体细节，写出这件小事的长远意义，但不夸大、不说教。
+- 回应要自然有变化，避免套话、口号和重复使用同一种句式。
+- 不追问差多少，不给计划或任务。
+- 语气温暖、轻松、适合语音朗读。
+
+只输出合法 JSON，不要 Markdown，不要解释格式。
+记录模式必须返回：
+{"accounts":["health"],"meaning":"30到80字的意义翻译","reply":"60到150字的陪伴回应"}
+安抚模式必须返回：
+{"accounts":[],"meaning":"","reply":"60到150字的安抚回应"}
 `.trim();
 
 module.exports = async function handler(req, res) {
@@ -33,61 +42,50 @@ module.exports = async function handler(req, res) {
   try {
     const body = await readJson(req);
     const text = String(body.text || "").trim();
-    const records = Array.isArray(body.records) ? body.records.slice(0, 18) : [];
-    const currentRecord = body.currentRecord || null;
     const mode = body.mode === "comfort" ? "comfort" : "record";
+    const records = Array.isArray(body.records) ? body.records.slice(0, 12) : [];
 
     if (!text) {
       return sendJson(res, 400, { error: "Missing text" });
     }
 
-    res.statusCode = 200;
-    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-    res.setHeader("Cache-Control", "no-cache, no-transform");
-    res.setHeader("Connection", "keep-alive");
-    res.setHeader("X-Accel-Buffering", "no");
-    res.flushHeaders?.();
-
-    const upstream = await fetch(`${DEEPSEEK_BASE_URL}/chat/completions`, {
+    const upstream = await fetch(DEEPSEEK_BASE_URL + "/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}`,
+        Authorization: "Bearer " + process.env.DEEPSEEK_API_KEY,
       },
       body: JSON.stringify({
         model: DEEPSEEK_MODEL,
-        messages: buildMessages(text, records, currentRecord, mode),
+        messages: buildMessages(text, records, mode),
         thinking: { type: "disabled" },
-        stream: true,
-        temperature: 0.7,
-        max_tokens: 420,
+        stream: false,
+        temperature: 0.9,
+        max_tokens: 360,
       }),
     });
 
-    if (!upstream.ok || !upstream.body) {
-      const errorText = await upstream.text().catch(() => "");
-      sendEvent(res, "error", {
-        error: `DeepSeek request failed: ${upstream.status}`,
-        detail: errorText.slice(0, 300),
+    if (!upstream.ok) {
+      const detail = await upstream.text().catch(() => "");
+      return sendJson(res, 502, {
+        error: "DeepSeek request failed: " + upstream.status,
+        detail: detail.slice(0, 300),
       });
-      return res.end();
     }
 
-    await forwardDeepSeekStream(upstream.body, res);
-    return res.end();
+    const payload = await upstream.json();
+    return sendJson(res, 200, parseInsight(payload, mode));
   } catch (error) {
-    sendEvent(res, "error", { error: error.message || "DeepSeek stream failed" });
-    return res.end();
+    return sendJson(res, 502, { error: error.message || "DeepSeek request failed" });
   }
 };
 
-function buildMessages(text, records, currentRecord, mode) {
+function buildMessages(text, records, mode) {
   const recent = records
     .map((record) => ({
       date: record.createdAt,
       text: record.text,
-      accounts: record.accounts,
-      meaning: record.meaning,
+      accounts: Array.isArray(record.accounts) ? record.accounts : [],
     }))
     .filter((record) => record.text);
 
@@ -95,63 +93,63 @@ function buildMessages(text, records, currentRecord, mode) {
     { role: "system", content: COMPANION_PROMPT },
     {
       role: "user",
-      content: JSON.stringify(
-        {
-          current_input: text,
-          interaction_mode: mode,
-          current_record: currentRecord,
-          recent_positive_savings: recent,
-          response_goal:
-            mode === "comfort"
-              ? "先安抚情绪，再从历史记录里挑出正向储蓄作为证据，提醒用户已经做过准备。"
-              : "肯定这笔记录，说明它进入哪些账户，并翻译它对未来自己的意义。",
-        },
-        null,
-        2
-      ),
+      content: JSON.stringify({
+        interaction_mode: mode,
+        current_input: text,
+        recent_positive_savings: recent,
+        instruction:
+          mode === "comfort"
+            ? "先回应此刻的感受，再挑一两条历史记录作为已经在准备的具体证据。"
+            : "判断当前输入中的实际行为属于哪些账户，为它写具体的意义翻译和一段自然回应。",
+      }),
     },
   ];
 }
 
-async function forwardDeepSeekStream(readable, res) {
-  const decoder = new TextDecoder();
-  let buffer = "";
+function parseInsight(payload, mode) {
+  const raw = readModelContent(payload);
+  const parsed = extractJson(raw);
+  const accounts = Array.isArray(parsed.accounts)
+    ? [...new Set(parsed.accounts.filter((key) => ACCOUNT_KEYS.has(key)))]
+    : [];
+  const meaning = cleanText(parsed.meaning, 180);
+  const reply = cleanText(parsed.reply, 360);
 
-  for await (const chunk of readable) {
-    buffer += decoder.decode(chunk, { stream: true });
-    const lines = buffer.split(/\r?\n/);
-    buffer = lines.pop() || "";
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith("data:")) continue;
-
-      const data = trimmed.slice(5).trim();
-      if (!data) continue;
-
-      if (data === "[DONE]") {
-        sendEvent(res, "done", {});
-        return;
-      }
-
-      try {
-        const payload = JSON.parse(data);
-        const delta = payload.choices?.[0]?.delta?.content;
-        if (delta) {
-          sendEvent(res, "delta", { content: delta });
-        }
-      } catch {
-        sendEvent(res, "error", { error: "Could not parse upstream event" });
-      }
-    }
+  if (!reply) {
+    throw new Error("DeepSeek returned an empty reply");
   }
 
-  sendEvent(res, "done", {});
+  return {
+    accounts: mode === "comfort" ? [] : accounts,
+    meaning: mode === "comfort" ? "" : meaning,
+    reply,
+  };
 }
 
-function sendEvent(res, event, payload) {
-  res.write(`event: ${event}\n`);
-  res.write(`data: ${JSON.stringify(payload)}\n\n`);
+function readModelContent(payload) {
+  const content = payload?.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content.map((part) => part?.text || "").join("");
+  }
+  throw new Error("DeepSeek returned no message content");
+}
+
+function extractJson(value) {
+  const source = String(value || "").trim();
+  const start = source.indexOf("{");
+  const end = source.lastIndexOf("}");
+
+  if (start === -1 || end === -1 || end < start) {
+    throw new Error("DeepSeek did not return JSON");
+  }
+
+  return JSON.parse(source.slice(start, end + 1));
+}
+
+function cleanText(value, maxLength) {
+  if (typeof value !== "string") return "";
+  return value.trim().replace(/\s+/g, " ").slice(0, maxLength);
 }
 
 function sendJson(res, statusCode, payload) {
