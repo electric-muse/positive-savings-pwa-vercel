@@ -159,19 +159,25 @@ function init() {
   render();
   refreshApiStatus();
   registerServiceWorker();
+  exposeRecordStore();
 }
 
 function loadRecords() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    return raw ? JSON.parse(raw).map(normalizeRecord) : [];
   } catch {
     return [];
   }
 }
 
-function persistRecords() {
+function persistRecords(source = "local") {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  window.dispatchEvent(
+    new CustomEvent("positive-savings:records-changed", {
+      detail: { source, records: records.map((record) => ({ ...record })) },
+    })
+  );
 }
 
 function loadVoiceReply() {
@@ -203,6 +209,8 @@ async function saveEntry() {
     accounts,
     meaning: buildMeaning(text, accounts),
     createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    deletedAt: null,
   };
 
   entryInput.value = "";
@@ -276,7 +284,7 @@ function hasComfortSignal(text) {
 }
 
 function buildComfort(currentText = "") {
-  const recent = records.slice(0, 6);
+  const recent = activeRecords().slice(0, 6);
   if (recent.length === 0) {
     return "我先陪你把这口气放慢一点。现在看不见意义也没关系，意义有时是在记录之后才慢慢浮出来的。你愿意打开这里，本身就是在照顾自己。";
   }
@@ -301,9 +309,24 @@ function buildComfort(currentText = "") {
   return `${anchor}我们把已经存下来的东西拿出来看一眼：${examples}。这些不是零散小事，它们说明你已经在为自己做准备，尤其是在${strongest || "三账户"}里。独处不是空着手，你一直在一点点攒回自己的底气。`;
 }
 
-function countByAccount(source = records) {
+async function showComfort() {
+  const fallbackText = buildComfort();
+  const insight = await requestCompanion({
+    text: "我想看看这些日子已经为自己存下了什么。",
+    mode: "comfort",
+  });
+  respond(insight?.reply || fallbackText);
+}
+
+function activeRecords(source = records) {
+  return source.filter((record) => !record.deletedAt);
+}
+
+function countByAccount(source = activeRecords()) {
   return Object.keys(accountMeta).reduce((acc, key) => {
-    acc[key] = source.filter((record) => record.accounts.includes(key)).length;
+    acc[key] = source.filter(
+      (record) => !record.deletedAt && record.accounts.includes(key)
+    ).length;
     return acc;
   }, {});
 }
@@ -325,14 +348,15 @@ function renderRecords() {
   const template = document.querySelector("#recordTemplate");
   recordsList.replaceChildren();
 
+  const available = activeRecords();
   const visible = activeFilter === "all"
-    ? records
-    : records.filter((record) => record.accounts.includes(activeFilter));
+    ? available
+    : available.filter((record) => record.accounts.includes(activeFilter));
 
   if (visible.length === 0) {
     const empty = document.createElement("p");
     empty.className = "empty-state";
-    empty.textContent = records.length === 0
+    empty.textContent = available.length === 0
       ? "这里还很安静。第一笔正向储蓄，会从一件小事开始。"
       : "这个账户暂时很轻，但它没有缺席。之后遇到合适的小事，再放进来也很好。";
     recordsList.append(empty);
@@ -354,7 +378,11 @@ function renderRecords() {
     });
 
     node.querySelector(".delete-record").addEventListener("click", () => {
-      records = records.filter((item) => item.id !== record.id);
+      const savedRecord = records.find((item) => item.id === record.id);
+      if (!savedRecord) return;
+
+      savedRecord.deletedAt = new Date().toISOString();
+      savedRecord.updatedAt = savedRecord.deletedAt;
       persistRecords();
       render();
       respond("这条记录已经移开了。它曾经带来的照顾感，不会因为整理记录而消失。");
@@ -366,7 +394,9 @@ function renderRecords() {
 
 function renderWeeklyMirror() {
   const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const weekly = records.filter((record) => new Date(record.createdAt).getTime() >= weekAgo);
+  const weekly = activeRecords().filter(
+    (record) => new Date(record.createdAt).getTime() >= weekAgo
+  );
   const counts = countByAccount(weekly);
   const total = weekly.length;
 
@@ -437,7 +467,7 @@ async function requestCompanion({ text, mode }) {
       body: JSON.stringify({
         text,
         mode,
-        records,
+        records: activeRecords(),
       }),
     });
 
@@ -551,7 +581,7 @@ function speak(text) {
 function exportRecords() {
   const payload = {
     exportedAt: new Date().toISOString(),
-    records,
+    records: activeRecords(),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
     type: "application/json;charset=utf-8",
@@ -563,6 +593,38 @@ function exportRecords() {
   anchor.click();
   URL.revokeObjectURL(url);
   respond("记录已经整理成一份备份。能导出，也是一种把选择权留在自己手里的方式。");
+}
+
+function normalizeRecord(record) {
+  const createdAt = typeof record?.createdAt === "string"
+    ? record.createdAt
+    : new Date().toISOString();
+  const updatedAt = typeof record?.updatedAt === "string"
+    ? record.updatedAt
+    : createdAt;
+
+  return {
+    id: typeof record?.id === "string" ? record.id : createId(),
+    text: typeof record?.text === "string" ? record.text : "",
+    accounts: Array.isArray(record?.accounts)
+      ? record.accounts.filter((key) => FILTERS.includes(key) && key !== "all")
+      : [],
+    meaning: typeof record?.meaning === "string" ? record.meaning : "",
+    createdAt,
+    updatedAt,
+    deletedAt: typeof record?.deletedAt === "string" ? record.deletedAt : null,
+  };
+}
+
+function exposeRecordStore() {
+  window.positiveSavingsStore = {
+    getRecords: () => records.map((record) => ({ ...record })),
+    replaceRecords: (nextRecords, source = "cloud") => {
+      records = Array.isArray(nextRecords) ? nextRecords.map(normalizeRecord) : [];
+      persistRecords(source);
+      render();
+    },
+  };
 }
 
 function createId() {

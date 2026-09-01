@@ -1,9 +1,10 @@
-const CACHE_NAME = "positive-savings-v3";
+const CACHE_NAME = "positive-savings-v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./sync.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",
 ];

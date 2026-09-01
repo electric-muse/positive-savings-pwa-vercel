@@ -28,7 +28,8 @@ body {
 }
 
 button,
-textarea {
+textarea,
+input {
   font: inherit;
 }
 
@@ -113,6 +114,20 @@ svg {
 .status-chip.online {
   border-color: rgba(36, 120, 100, 0.32);
   color: var(--health);
+}
+
+.sync-button {
+  cursor: pointer;
+}
+
+.sync-button.synced {
+  border-color: rgba(67, 120, 168, 0.34);
+  color: var(--sky);
+}
+
+.sync-button.syncing {
+  border-color: rgba(194, 138, 37, 0.38);
+  color: #8a5f10;
 }
 
 .status-chip.offline {
@@ -438,6 +453,69 @@ textarea:focus {
   line-height: 1.7;
 }
 
+.sync-dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.sync-dialog::backdrop {
+  background: rgba(31, 41, 51, 0.42);
+}
+
+.sync-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.sync-dialog h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.sync-dialog-copy {
+  margin: 16px 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.sync-form {
+  display: grid;
+  gap: 10px;
+}
+
+.sync-form label {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.sync-form input {
+  min-height: 46px;
+  width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: none;
+}
+
+.sync-form input:focus {
+  border-color: var(--health);
+  box-shadow: 0 0 0 3px rgba(36, 120, 100, 0.13);
+}
+
+.sign-out-button {
+  width: 100%;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+}
+
 @media (max-width: 780px) {
   .app-shell {
     width: min(100% - 20px, 1160px);
@@ -473,6 +551,10 @@ textarea:focus {
 
   .secondary-button {
     width: 100%;
+  }
+
+  .sync-dialog {
+    padding: 18px;
   }
 }
 

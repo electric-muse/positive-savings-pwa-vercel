@@ -22,6 +22,7 @@
         </div>
         <div class="topbar-actions">
           <div class="status-chip" id="aiStatus">本地陪伴</div>
+          <button class="status-chip sync-button" id="syncButton" type="button">本地记录</button>
           <button class="icon-button" id="voiceReplyToggle" title="语音回应" aria-label="语音回应">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 10v4h4l5 4V6l-5 4H4z"></path>
@@ -165,6 +166,30 @@
       </article>
     </template>
 
+    <dialog class="sync-dialog" id="syncDialog" aria-labelledby="syncDialogTitle">
+      <div class="sync-dialog-header">
+        <div>
+          <p class="eyebrow">云端同步</p>
+          <h2 id="syncDialogTitle">把记录放到同一个地方</h2>
+        </div>
+        <button class="icon-button small" id="closeSyncDialog" type="button" title="关闭" aria-label="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12"></path>
+            <path d="m18 6-12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="sync-dialog-copy" id="syncDialogCopy">用同一个邮箱登录手机和电脑，记录会安静地汇到同一处。</p>
+      <form class="sync-form" id="syncForm">
+        <label for="syncEmail">邮箱</label>
+        <input id="syncEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" required />
+        <button class="primary-button" type="submit" id="sendSyncLink">发送登录链接</button>
+      </form>
+      <button class="text-button sign-out-button" id="syncSignOut" type="button" hidden>退出当前账号</button>
+    </dialog>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
     <script src="app.js" defer></script>
+    <script src="sync.js" defer></script>
   </body>
 </html>
